@@ -86,6 +86,19 @@ h1{font-size:1.5em;line-height:1.35;margin:.3em 0 .5em;text-align:center}
 .intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;z-index:10;cursor:pointer}
 #introT{font-size:7em;font-weight:800;letter-spacing:.2em;padding-left:.2em;color:#b4483d;opacity:0;transition:opacity 1.6s,transform 1.4s cubic-bezier(.5,0,.2,1)}
 .intro.show #introT{opacity:1}.intro.shrink #introT{transform:scale(.2);opacity:0}.intro.shrink .small{opacity:0}.intro .small{transition:opacity .6s}.intro.gone{display:none}
+.frame{margin:.3em 0 .5em;padding:.45em .7em;background:#fff;border:.16em dashed var(--acc);border-radius:1em;font-size:1.1em;font-weight:700;line-height:1.6;text-align:center}
+.frame .blank{display:inline-block;min-width:2.6em;padding:0 .3em;border-bottom:.16em solid var(--acc);color:var(--acc)}
+.frame .blank.fill{color:var(--ink);background:var(--sel);border-bottom-color:transparent;border-radius:.4em}
+.qc .lotb{background:var(--sel);border-color:var(--acc);font-weight:700}
+.lot{position:absolute;inset:0;z-index:15;background:var(--bg);display:flex;align-items:center;justify-content:center}
+.lotcard{width:94%;height:94%;background:var(--paper);border-radius:2.2em;box-shadow:0 .7em 0 #bd6355,0 1.4em 2.2em rgba(0,0,0,.28);padding:2.2% 4%;display:flex;flex-direction:column;gap:.9em;overflow:hidden;text-align:center}
+.lotcard h1{margin:0;font-size:1.7em}
+.buckets{display:grid;grid-template-columns:repeat(3,1fr);gap:.8em;flex:0 0 auto}
+.bucket{font:inherit;color:inherit;background:var(--sel);border:.2em solid var(--acc);border-radius:1.4em;padding:.5em .4em;display:flex;flex-direction:column;gap:.2em;align-items:center;justify-content:center;cursor:pointer;min-height:5.6em}
+.bucket .bt{font-size:.95em;color:var(--soft);font-weight:700}.bucket .bv{font-size:1.7em;font-weight:800}
+.lotsent{font-size:2.2em;font-weight:800;min-height:1.8em;display:flex;align-items:center;justify-content:center;color:#b4483d;flex:0 0 auto}
+.kept{display:flex;flex-wrap:wrap;gap:.4em;justify-content:center;min-height:2em}
+.kept .kp{background:var(--sel);border:2px solid var(--acc);border-radius:1em;padding:.15em .7em;font-weight:700}
 .hide{display:none!important}
 </style>
 </head>
@@ -103,12 +116,14 @@ h1{font-size:1.5em;line-height:1.35;margin:.3em 0 .5em;text-align:center}
   <div class="side" id="side">
     <div style="font-size:2em">🎉</div>
     <div style="font-size:1.6em;font-weight:800">你的小書做好囉！</div>
+    <div class="small" id="lotout" style="font-size:1em;color:var(--ink)"></div>
     <button class="btn go" data-act="print">🖨 列印小書</button>
     <button class="btn go" data-act="dl">⬇ 下載 PDF</button>
     <div class="qr">📱 掃 QR Code 帶走（下一版加入）</div>
     <button class="btn" data-act="restart">再做一本</button>
   </div>
   <div class="nav" id="nav"><button class="btn" data-act="prevp">‹ 上一頁</button><button class="btn go" data-act="nextp" id="nextp">下一頁 ›</button><button class="btn" data-act="lastp">封底 ⏭</button></div>
+  <div class="lot hide" id="lot"></div>
 </div>
 <div id="dbg" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:30;background:#b00020;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px"></div>
 <script>
@@ -116,6 +131,9 @@ function dbg(m){const d=document.getElementById('dbg');d.textContent=m;d.style.d
 addEventListener('error',e=>dbg('程式錯誤：'+e.message));
 addEventListener('unhandledrejection',e=>dbg('錯誤：'+((e.reason&&e.reason.message)||e.reason)));
 const $=i=>document.getElementById(i),sleep=ms=>new Promise(r=>setTimeout(r,ms)),TM=()=>window.__T||1;
+/* 新功能開關：網址後面加 ?frame=off 關掉句型框，?lotnode=off 關掉故事中的抽籤，?lotend=off 關掉結尾抽籤小遊戲 */
+const _Q=new URLSearchParams(location.search);
+const CFG={sentenceFrame:_Q.get('frame')!=='off',lotteryNode:_Q.get('lotnode')!=='off',lotteryFinale:_Q.get('lotend')!=='off'};
 function fit(){const s=$('stage');document.documentElement.style.setProperty('--u',(s.clientWidth/100)+'px')}
 addEventListener('resize',fit);fit();
 
@@ -307,14 +325,14 @@ const nodeFor=p=>NODES.find(n=>n.p===p);
 function askHtml(){
  if(mode!=='story'&&mode!=='read')return '';
  const nd=nodeFor(cur);if(!nd)return '';
- if(said[cur]&&!(lookStep&&NODES[node]&&NODES[node].p===cur))return `<div class="ask askbox res"><h2>${esc(RES[cur](said[cur]))}</h2></div>`;
+ if(said[cur]&&!(lookStep&&NODES[node]&&NODES[node].p===cur))return `<div class="ask askbox res"><h2>${esc(RES[cur](said[cur]))}</h2>${CFG.sentenceFrame?'<div class="bar" style="margin-top:.3em"><span class="small" style="text-align:left">🗣️ 換你念一次！</span><button class="btn say" data-act="rsay"><span>👂</span><small>再聽一次</small></button></div>':''}</div>`;
  if(mode!=='story'||node>=NODES.length||NODES[node].p!==cur||st[cur]!=='idle')return '';
  const n=NODES[node];
  if(lookStep)return `<div class="ask askbox"><h2>哇，「${esc(lookName)}」！它長什麼樣子呢？</h2><div class="small" style="text-align:left">說說它的顏色、形狀，或身體和臉的樣子</div><div class="qc"><button data-act="chip">你來畫畫看</button></div>
  <div class="heard" id="said" style="margin:.1em 0">${pending?`我聽到：「${esc(pending)}」`:''}</div>
  <div class="bar"><button class="mic" id="smic" data-act="smic"><span>🎤</span>說話</button><button class="btn say" data-act="sq"><span>👂</span><small>聽問題</small></button><button class="btn go" id="sok" data-act="sok" ${pending?'':'disabled'}>就這樣！</button></div>
  <input id="typed" placeholder="也可以直接打字" value="${esc(pending)}"></div>`;
- return `<div class="ask askbox"><h2>${n.q}</h2><div class="qc">${n.c.map(c=>`<button data-act="chip">${c}</button>`).join('')}</div>
+ return `<div class="ask askbox"><h2>${n.q}</h2>${frameHtml(n.p)}<div class="qc">${n.c.map(c=>`<button data-act="chip">${c}</button>`).join('')}${CFG.lotteryNode&&(n.p===5||n.p===6)?'<button class="lotb" data-act="lotq">🎲 魔法抽籤</button>':''}</div>
  <div class="heard" id="said" style="margin:.1em 0">${pending?`我聽到：「${esc(pending)}」`:''}</div>
  <div class="bar"><button class="mic" id="smic" data-act="smic"><span>🎤</span>說話</button><button class="btn say" data-act="sq"><span>👂</span><small>聽問題</small></button><button class="btn go" id="sok" data-act="sok" ${pending?'':'disabled'}>就這樣！</button></div>
  <input id="typed" placeholder="也可以直接打字" value="${esc(pending)}"></div>`;
@@ -373,7 +391,8 @@ function startStory(){
  turn(()=>spreadHtml(1),1);
  say('這是你的小紅帽！我們一起來編故事吧。');
 }
-function setSaid(t){pending=t.trim();const s=$('said');if(s)s.textContent=pending?`我聽到：「${pending}」`:'';const k=$('sok');if(k)k.disabled=!pending;const i=$('typed');if(i&&i.value!==pending&&document.activeElement!==i)i.value=pending}
+function setSaid(t){pending=t.trim();const s=$('said');if(s)s.textContent=pending?`我聽到：「${pending}」`:'';const k=$('sok');if(k)k.disabled=!pending;const i=$('typed');if(i&&i.value!==pending&&document.activeElement!==i)i.value=pending;
+ const bl=$('blank'),nd=NODES[node];if(bl&&nd){const f=fillTxt(nd.p,pending);bl.textContent=f||'＿＿＿';bl.classList.toggle('fill',!!f)}}
 function fx(p,t,lk){const m=t.match(FAMOUS);if(!m)return t;const g=(lk||'').trim();return t.replace(new RegExp(FAMOUS.source,'g'),g?`一隻小生物（外觀：${g}）`:'一隻可愛的原創小生物')}
 function answer(){
  if(!pending)return;const n=NODES[node];
@@ -387,7 +406,89 @@ function finish(n){
  if(redoBack!==null){node=redoBack;redoBack=null}else node++;
  const a=$('L').querySelector('.askbox');if(a)a.outerHTML=askHtml();
  paintCap();paintImg();
- speakSeq([[RES[n.p](said[n.p]),0]]);
+ speakSeq(CFG.sentenceFrame?[[RES[n.p](said[n.p]),1500],['換你念一次！',0]]:[[RES[n.p](said[n.p]),0]]);
+}
+
+/* ---------- 句子升級：先看到句型，再填空 ---------- */
+const FR={
+ 3:b=>`狼對著小紅帽說：「${b}」`,
+ 4:b=>`狼心裡想著：${b}`,
+ 5:b=>`小紅帽決定：「我要找${b}來幫忙！」`,
+ 6:b=>`狼對著小紅帽說：「我們在${b}」`};
+const fillTxt=(p,t)=>{t=String(t||'').trim();if(!t)return '';return (p===5||p===6)?clean(p,t):t.replace(/[。！!？?～~，,\s]+$/,'')};
+function frameHtml(p){
+ if(!CFG.sentenceFrame||!FR[p])return '';
+ const t=fillTxt(p,pending);
+ return `<div class="frame" id="frame">${FR[p](`<span class="blank ${t?'fill':''}" id="blank">${t?esc(t):'＿＿＿'}</span>`)}</div>`;
+}
+
+/* ---------- 魔法抽籤：誰／在哪裡／做什麼 ---------- */
+const LOT={
+ who:['大野狼','小紅帽','奶奶','小兔子','小熊','獵人叔叔','小鳥','青蛙','小狐狸','刺蝟'],
+ where:['游泳池裡','月亮上','火車上','大樹上','雲朵上','廚房裡','海邊','蛋糕山上','公園裡','學校操場上'],
+ what:['跳舞','吃蛋糕','唱歌','玩捉迷藏','睡大覺','騎腳踏車','吹泡泡','烤餅乾','打噴嚏','畫畫']};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let lotT=null,lotS={who:'',where:'',what:'',kept:[]};
+// 桶子裡除了預設選項，也會放進孩子自己在故事裡說過的幫手和活動
+function lotPool(k){
+ const a=LOT[k].slice();
+ if(k==='who'){const w=val(5);if(w&&w.length<=8&&!FAMOUS.test(w)&&!a.includes(w))a.push(w)}
+ // 孩子說的活動如果已經帶地點（例如「大樹上騎腳踏車」），就不放進桶子，避免句子出現兩個地點
+ if(k==='what'){const w=val(6);if(w&&w.length<=8&&!/[裡上邊家園場房在]/.test(w)&&!FAMOUS.test(w)&&!a.includes(w))a.push(w)}
+ return a;
+}
+// B：在故事節點裡抽（節點 5 抽幫手，節點 6 抽地點加動作），結果直接當孩子的答案
+function lotNode(){
+ const n=NODES[node];
+ if(!CFG.lotteryNode||lotT||lookStep||!n||(n.p!==5&&n.p!==6)||st[n.p]!=='idle')return;
+ const keys=n.p===5?['who']:['where','what'];
+ let i=0;
+ lotT=setInterval(()=>{
+  const txt=keys.map(k=>pick(lotPool(k))).join('');
+  if(++i>=9){clearInterval(lotT);lotT=null;setSaid(txt);say('抽到了：'+txt)}
+  else{const s=$('said');if(s)s.textContent='🎲 '+txt}
+ },110*TM());
+}
+// A：封底前的抽籤小遊戲
+const lotSentence=()=>lotS.who+'在'+lotS.where+lotS.what;
+function lotRender(){
+ const L=$('lot');if(!L)return;
+ L.innerHTML=`<div class="lotcard"><h1>🎲 魔法抽籤</h1>
+  <div class="small" style="font-size:1em">從三個桶子各抽一張，看看會變成什麼故事！點桶子可以只換那一個。</div>
+  <div class="buckets">${[['who','誰'],['where','在哪裡'],['what','做什麼']].map(([k,t])=>`<button class="bucket" data-act="lotb" data-k="${k}"><span class="bt">🪣 ${t}</span><span class="bv" id="bv_${k}">${lotS[k]?esc(lotS[k]):'？'}</span></button>`).join('')}</div>
+  <div class="lotsent" id="lotsent">${lotS.who?esc(lotSentence()):'按「抽！」開始'}</div>
+  <div class="bar" style="justify-content:center;gap:.8em;margin-top:0"><button class="btn go" data-act="lotroll">🎲 抽！</button><button class="btn" id="lotkeep" data-act="lotkeep" ${lotS.who?'':'disabled'}>好好笑，留下</button><button class="btn say" data-act="lotsay"><span>👂</span><small>再聽一次</small></button></div>
+  <div class="kept">${lotS.kept.map(s=>`<div class="kp">${esc(s)}</div>`).join('')||'<span class="small">留下來的句子會放在這裡</span>'}</div>
+  <div class="bar" style="justify-content:center;gap:.8em"><button class="btn go" data-act="lotdone" ${lotS.kept.length?'':'disabled'}>完成，翻到封底 ›</button><button class="btn" data-act="lotskip">跳過</button></div></div>`;
+}
+function openLottery(){
+ lotS={who:'',where:'',what:'',kept:[]};
+ const L=$('lot');L.classList.remove('hide');lotRender();
+ say('故事說完了！我們來玩魔法抽籤吧。');
+}
+function lotRoll(keys){
+ if(lotT)return;
+ if(!lotS.who)keys=null;
+ keys=keys||['who','where','what'];
+ let i=0;const kb=$('lotkeep');if(kb)kb.disabled=true;
+ lotT=setInterval(()=>{
+  keys.forEach(k=>{lotS[k]=pick(lotPool(k));const e=$('bv_'+k);if(e)e.textContent=lotS[k]});
+  const s=$('lotsent');if(s)s.textContent=lotSentence();
+  if(++i>=9){clearInterval(lotT);lotT=null;const b=$('lotkeep');if(b)b.disabled=false;say(lotSentence())}
+ },110*TM());
+}
+function lotKeep(){
+ if(!lotS.who||lotT)return;
+ const s=lotSentence();
+ if(!lotS.kept.includes(s))lotS.kept.push(s);
+ lotS.kept=lotS.kept.slice(-4);
+ say('好，留下來了！');lotRender();
+}
+function lotFinish(save){
+ clearInterval(lotT);lotT=null;
+ if(save&&lotS.kept.length){book.lottery=lotS.kept.slice();try{localStorage.setItem('rh_book',JSON.stringify(book))}catch(_){}}
+ const L=$('lot');L.classList.add('hide');L.innerHTML='';
+ finale();
 }
 
 /* ---------- 完成：小書 ---------- */
@@ -414,7 +515,9 @@ async function nameDone(){
  await sleep(900*TM());
  $('ma').textContent='作者：'+v;$('bk').classList.add('shrunk');$('mini').className='mini on';
  await sleep(1300*TM());
- $('mini').classList.add('left');await sleep(900*TM());$('side').classList.add('on');
+ $('mini').classList.add('left');await sleep(900*TM());
+ const lo=$('lotout');if(lo)lo.innerHTML=(book.lottery&&book.lottery.length)?'<div style="font-weight:800">我們抽到的句子</div>'+book.lottery.slice(0,3).map(s=>`<div>${esc(s)}</div>`).join(''):'';
+ $('side').classList.add('on');
  say('做好了！可以列印，或是帶走。');
 }
 function nameHeard(all,first){
@@ -440,7 +543,15 @@ const A={
  sq:()=>{talk=true;if(lookStep)say('哇，'+lookName+'！它長什麼樣子呢？');else if(node<NODES.length)say(NODES[node].q)},
  redo:b=>{const p=+b.dataset.p,ap=p>=6?6:p,i=NODES.findIndex(n=>n.p===ap);if(i<0)return;if(redoBack===null)redoBack=node;node=i;delete said[ap];delete saidFx[ap];delete look[ap];delete slotv[ap];if(ap===6){delete said[7];delete saidFx[7];st[7]='idle';book.pages[5]=null}st[ap]='idle';book.pages[ap-2]=null;failMsg[p]='';lookStep=false;pending='';const done=()=>{const a=$('L').querySelector('.askbox');if(a)a.outerHTML=askHtml();paintCap();paintImg();paintNx();readPage()};if(cur!==ap)go(ap,-1).then(done);else done()},
  retry:b=>{const p=+b.dataset.p;st[p]='busy';paintImg();chain=chain.then(()=>genPage(p))},
- stnext:()=>{if(!flipping&&mode==='story')go(cur+1,1).then(()=>{talk=true;readPage()})},stprev:()=>{if(!flipping&&mode==='story')go(cur-1,-1).then(()=>{if(cur>=2)readPage()})},bookgo:()=>{if(mode==='story'&&allDone())finale()},
+ stnext:()=>{if(!flipping&&mode==='story')go(cur+1,1).then(()=>{talk=true;readPage()})},stprev:()=>{if(!flipping&&mode==='story')go(cur-1,-1).then(()=>{if(cur>=2)readPage()})},bookgo:()=>{if(mode==='story'&&allDone()){talk=true;if(CFG.lotteryFinale)openLottery();else finale()}},
+ lotq:()=>{talk=true;lotNode()},
+ rsay:()=>{talk=true;if(said[cur]&&RES[cur])say(RES[cur](said[cur]))},
+ lotroll:()=>{talk=true;lotRoll()},
+ lotb:b=>{talk=true;lotRoll([b.dataset.k])},
+ lotkeep:()=>lotKeep(),
+ lotsay:()=>{talk=true;if(lotS.who)say(lotSentence())},
+ lotdone:()=>lotFinish(true),
+ lotskip:()=>lotFinish(false),
  nextp:()=>nav(cur+1),prevp:()=>nav(cur-1),lastp:()=>nav(9),
  nmic:()=>listen('nmic','nhint',nameHeard),
  nameok:()=>nameDone(),
@@ -462,11 +573,12 @@ async function intro(){
  $('mini').className='mini';
 }
 function gate(){return new Promise(async ok=>{
- const test=async c=>{try{const r=await fetch('/api/character',{method:'POST',headers:{'Content-Type':'application/json','x-access-code':c},body:JSON.stringify({check:1})});return r.ok}catch(_){return true}};
- const c0=sessionStorage.getItem('code')||'';if(await test(c0)){ok();return}
+ // test 回傳 true 代表通過；否則回傳 {status, msg}，讓畫面能顯示真正的原因（通行碼錯誤、伺服器沒設定、API 沒部署⋯⋯）
+ const test=async c=>{try{const r=await fetch('/api/character',{method:'POST',headers:{'Content-Type':'application/json','x-access-code':c},body:JSON.stringify({check:1})});if(r.ok)return true;let m='';try{m=(await r.json()).error||''}catch(_){}return {status:r.status,msg:m}}catch(_){return true}};
+ const c0=sessionStorage.getItem('code')||'';if(await test(c0)===true){ok();return}
  const g=document.createElement('div');g.style.cssText='position:fixed;inset:0;z-index:50;background:#e4efdc;display:flex;align-items:center;justify-content:center;font-family:inherit';
  g.innerHTML='<div style="background:#fffdf6;border-radius:24px;padding:28px 32px;text-align:center;box-shadow:0 8px 30px #0003;max-width:420px"><div style="font-size:2.4em">🔑</div><h2 style="margin:.3em 0">請輸入展場通行碼</h2><input id="gc" type="text" autocomplete="off" style="font-size:1.4em;padding:.4em .6em;border:2px solid #b9c7a8;border-radius:12px;width:12em;text-align:center"><div id="ge" style="color:#b00020;min-height:1.4em;margin:.4em 0"></div><button id="gb" style="font-size:1.2em;padding:.5em 1.6em;border:0;border-radius:999px;background:#4a8a52;color:#fff">開始</button></div>';
- document.body.appendChild(g);const go=async()=>{const v=g.querySelector('#gc').value.trim();if(!v)return;if(await test(v)){sessionStorage.setItem('code',v);g.remove();ok()}else{g.querySelector('#ge').textContent='通行碼不對，再試一次';}};
+ document.body.appendChild(g);const go=async()=>{const v=g.querySelector('#gc').value.trim();if(!v)return;const t=await test(v);if(t===true){sessionStorage.setItem('code',v);g.remove();ok()}else{g.querySelector('#ge').textContent=t.status===401?(t.msg||'通行碼不對，再試一次'):'伺服器問題（HTTP '+t.status+'）：'+(t.msg||'沒有回應內容，可能是 api 資料夾沒有部署成功');}};
  g.querySelector('#gb').onclick=go;g.querySelector('#gc').addEventListener('keydown',e=>{if(e.key==='Enter')go()});setTimeout(()=>g.querySelector('#gc').focus(),100)})}
 gate().then(()=>{talk=true;try{say(Q[0].t)}catch(_){}});
 intro();
