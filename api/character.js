@@ -1,5 +1,6 @@
 // 小紅帽角色生成：把孩子的選項組成提示詞，呼叫 fal.ai 的 FLUX.1 Kontext [pro]
 // 參考圖是作者自己畫的四個小紅帽角色（characters/ 資料夾），依孩子的選項挑最接近的一張。
+const REFIMG = require('./_refs.js');
 const FAL_URL = 'https://fal.run/fal-ai/flux-pro/kontext';
 const ASPECT = '3:4'; // 直式，之後印成小書每頁的比例。想維持正方形可改成 '1:1'
 
@@ -75,9 +76,8 @@ module.exports = async (req, res) => {
     return res.status(400).json({ error: '選項不完整' });
   }
 
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
   const ref = pickRef(a);
-  const image_url = `https://${host}/${REF[ref].file}`;
+  const image_url = REFIMG[ref];
   const prompt = buildPrompt(a, ref);
   const call = () =>
     fetch(FAL_URL, {
@@ -89,7 +89,7 @@ module.exports = async (req, res) => {
   try {
     const results = await Promise.all([call(), call()]); // 一次畫兩張，讓孩子挑
     const images = results.map((r) => r && r.images && r.images[0] && r.images[0].url).filter(Boolean);
-    if (!images.length) return res.status(502).json({ error: '這次沒畫出來，再試一次', detail: results[0] });
+    if (!images.length) return res.status(502).json({ error: '這次沒畫出來，再試一次（' + JSON.stringify(results[0] || {}).slice(0, 200) + '）', detail: results[0] });
     return res.status(200).json({ images, prompt, ref });
   } catch (e) {
     return res.status(500).json({ error: '生成時發生錯誤：' + e.message });
