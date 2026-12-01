@@ -238,14 +238,14 @@ function paintDesign(quiet){
    <button class="mic" id="mic" data-act="mic"><span>🎤</span>說話</button>
    <button class="btn say" data-act="sayq"><span>👂</span><small>聽問題</small></button>
    <button class="btn go" data-act="next" ${q.multi||ans[q.k]?'':'disabled'}>${step===Q.length-1?'完成 ✓':'下一題 ›'}</button></div>`;
-  R=`<div class="fig"><img src="base-girl.jpg" alt="小紅帽" onerror="this.onerror=null;this.src='base-girl.JPG'"></div>`;
+  R=`<div class="fig"><img src="characters/ref-girl-hood.png" alt="小紅帽" onerror="this.onerror=null;this.src='base-girl.JPG'"></div>`;
  }else if(phase==='ready'){
   L=`${dots}<h1>準備好了嗎？</h1><p style="text-align:center;font-size:1.1em">都選好了！按下去，<br>小紅帽就會出現囉。</p><div id="err" class="small"></div>
    <div class="bar" style="justify-content:center;gap:1em"><button class="btn" data-act="back2">‹ 回去改</button><button class="btn go" data-act="send">畫我的小紅帽 ✨</button></div>`;
-  R=`<div class="fig"><img src="base-girl.jpg" alt="小紅帽" onerror="this.onerror=null;this.src='base-girl.JPG'"></div><div class="chips">${chipsHtml()}</div>`;
+  R=`<div class="fig"><img src="characters/ref-girl-hood.png" alt="小紅帽" onerror="this.onerror=null;this.src='base-girl.JPG'"></div><div class="chips">${chipsHtml()}</div>`;
  }else if(phase==='wait'){
   L=`${dots}<h1>畫畫中⋯</h1><p style="text-align:center;font-size:1.3em" id="wmsg">${MSG[0]}</p><div class="small">大約 15～30 秒</div>`;
-  R=`<div class="fig"><img src="base-girl.jpg" style="opacity:.5" alt=""><div class="ov">🖍️ 蠟筆在畫你的小紅帽</div></div>`;
+  R=`<div class="fig"><img src="characters/ref-girl-hood.png" style="opacity:.5" alt=""><div class="ov">🖍️ 蠟筆在畫你的小紅帽</div></div>`;
  }else{
   L=`${dots}<h1>選一張你最喜歡的！</h1><p style="text-align:center">點一下圖片，再按「就是她！」</p>
    <div class="bar" style="justify-content:center;gap:1em"><button class="btn ${rounds>=MAXROUNDS?'hide':''}" data-act="again">再畫一次</button><button class="btn go" id="done" data-act="done" ${chosen?'':'disabled'}>就是她！</button></div>`;
@@ -566,7 +566,7 @@ let skip=false;
 const wait=ms=>new Promise(r=>{const t=setTimeout(done,ms*TM()),iv=setInterval(()=>{if(skip)done()},80);function done(){clearTimeout(t);clearInterval(iv);r()}});
 async function intro(){
  const I=$('intro');I.addEventListener('click',()=>{skip=true;talk=true});
- $('mimg').src='base-girl.jpg';
+ $('mimg').src='characters/ref-girl-hood.png';
  await wait(300);I.classList.add('show');await wait(2300);
  I.classList.add('shrink');$('mini').className='mini on';await wait(2000);
  $('mini').classList.add('opening');$('bk').classList.remove('shrunk');I.classList.add('gone');await wait(1500);

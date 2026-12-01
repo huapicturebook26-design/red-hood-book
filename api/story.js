@@ -26,7 +26,7 @@ module.exports = async (req, res) => {
     return res.status(400).json({ error: '參數不正確' });
   }
   const prompt =
-    `The same child in the red hooded cape from the reference image, ${SCENES[i]}. ` +
+    `The same child from the reference image, keeping the red hat, cap or hood, ${SCENES[i]}. ` +
     `Keep the child's face, hair, skin tone and outfit exactly identical to the reference image. ` +
     `Medium shot with the child large in the frame and the face clearly visible. ` +
     `Same crayon drawing style with light wash of color, visible waxy crayon strokes, rough paper grain, warm gentle palette. No signature, no stamp, no text`;

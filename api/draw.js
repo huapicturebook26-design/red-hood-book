@@ -280,12 +280,12 @@ module.exports = async (req, res) => {
     const prompt =
       `Compose a completely new picture. CAMERA: ${camLine}. ` +
       `Do not copy the pose, framing, zoom or camera angle of the input image${multi ? 's' : ''}. ` +
-      (multi ? `Image 1 shows the main child: keep the girl in the red hooded cape exactly the same (face, hair, skin tone, outfit). ${refNote.join(' ')} ` : `Keep the child in the red hooded cape exactly the same (face, hair, skin tone, outfit). `) +
+      (multi ? `Image 1 shows the main child: keep the child exactly the same (face, hair, skin tone, the red signature item such as a red hat, cap or hood, outfit). ${refNote.join(' ')} ` : `Keep the child exactly the same (face, hair, skin tone, the red signature item such as a red hat, cap or hood, outfit). `) +
       `New scene: ${clip(sc.scene_en, 600).replace(/[.\s]+$/, '')}. ` +
       (sc.action_en ? `MAIN ACTION, drawn clearly in the foreground as the focus of the picture: ${clip(sc.action_en, 500).replace(/[.\s]+$/, '')}. ` : '') +
       (ENV[page] ? `Rich detailed background, adapted so it fits the main action: ${ENV[page]}. ` : '') +
       (chars.length
-        ? `Add only ${chars.join('; ')} as other characters, each clearly visible and clearly different from the child, with no red hood, and nobody else. `
+        ? `Add only ${chars.join('; ')} as other characters, each clearly visible and clearly different from the child, with no red hat, red cap or red hood, and nobody else. `
         : 'No other characters. ') +
       (page === 2 ? `There is no wolf and no animal anywhere in this picture. ` : '') + `The little girl is an ordinary human child: no tail, no fur, no animal ears; only the wolf has a tail. ` +
       `Any wolf is drawn as an upright person-like figure standing on two legs like a human (wolf head, fur and fluffy tail, human posture and human-like hands), never on all fours. All hands are clearly drawn with five distinct, sharp, well-defined fingers and clean line work, never blurry. Every character has exactly two arms, two hands and two legs, no extra limbs. Same crayon drawing style, no text, no letters, no speech bubbles, no thought bubbles.`;
@@ -315,9 +315,9 @@ module.exports = async (req, res) => {
         retried = true;
         const soft = chars.map((c) => c.replace(/\b(gray |grey )?cartoon wolf|\bwolf\b/gi, 'friendly fluffy gray dog-like cartoon creature'));
         const simple =
-          `Keep the child in the red hooded cape exactly the same (face, hair, skin tone, outfit). Do not copy the centered pose. ` +
+          `Keep the child exactly the same (face, hair, skin tone, the red signature item such as a red hat, cap or hood, outfit). Do not copy the centered pose. ` +
           `New scene: a gentle, wholesome children's picture-book moment, ${clip(sc.scene_en, 260).split('.')[0].replace(/\bwolf\b/gi, 'friendly fluffy dog-like creature').replace(/[.\s]+$/, '')}. ` +
-          (soft.length ? `Other friendly characters: ${soft.join('; ')}, all fully clothed, with no red hood. ` : '') +
+          (soft.length ? `Other friendly characters: ${soft.join('; ')}, all fully clothed, with no red hat, red cap or red hood. ` : '') +
           `Same crayon drawing style, no text, no letters, no speech bubbles, no thought bubbles.`;
         // 先用同樣的提示詞＋參考圖再試一次（鬆一點的安全檢查），讓狼的長相不要變
         ({ fr, fstatus, usedMulti } = await callFal(prompt, '6'));
