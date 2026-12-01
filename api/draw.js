@@ -7,10 +7,14 @@ const MODELS = [...new Set([process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemin
 const OKHOST = ['fal.media', 'fal.run', 'fal.ai'];
 const okHost = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && OKHOST.some((h) => x.hostname === h || x.hostname.endsWith('.' + h)); } catch (e) { return false; } };
 
+// 全書統一畫風、主角不能有尾巴（每一頁的提示詞都會帶上）
+const STYLE_LOCK = "STYLE RULE: draw the ENTIRE picture, the background, every character, every animal and every object, in exactly the same hand-drawn crayon style as Image 1 (the main child): visible waxy crayon strokes, flat simple colors, soft rounded shapes, simple round heads with small dot eyes and a small smile, rough paper grain. Never use a painterly, realistic, 3D or detailed digital-illustration style. All characters must look as if they were drawn by the same person as the main child. ";
+const NO_TAIL = "The main child is a human: the child has NO tail at all, no fur and no animal ears; nothing tail-like or furry is attached to or behind the child's body. Only the wolf has a tail, and it is attached to the wolf's own back. Keep the wolf clearly separated from the child so their bodies never overlap. ";
+
 // 固定角色外觀（避免配角被畫成跟主角一樣的紅帽小孩）
-const MOTHER = "the child's mother, a tall adult woman with brown hair in a bun, wearing a green dress and a white apron, no hood";
-const GRANDMA = 'the grandmother, a small elderly woman with white hair in a bun, round glasses, a gray shawl and a purple dress, no hood';
-const HUNTER = 'a kind hunter, a tall adult man with a brown beard, a green hat and a brown coat';
+const MOTHER = "the child's mother, a tall adult woman with brown hair in a bun, wearing a green dress and a white apron, no hood, drawn in the same simple crayon style as the child (round head, small dot eyes, flat colors)";
+const GRANDMA = 'the grandmother, a small elderly woman with white hair in a bun, round glasses, a gray shawl and a purple dress, no hood, drawn in the same simple crayon style as the child (round head, small dot eyes, flat colors)';
+const HUNTER = 'a kind hunter, a tall adult man with a brown beard, a green hat and a brown coat, drawn in the same simple crayon style as the child (round head, small dot eyes, flat colors)';
 const WOLF = 'a wolf character with a human-like body: stands fully upright on two legs like a person with human body proportions, exactly two arms with human-like hands that can do any human activity, a friendly wolf face with pointed ears and a muzzle, soft gray fur, a fluffy bushy tail, wearing a simple brown vest';
 
 // 每一頁「一定要發生的事」（依作者的腳本）
@@ -278,7 +282,7 @@ module.exports = async (req, res) => {
     const multi = refs.length > 1;
     const camLine = clip(sc.camera_en || pickCam(page, usedCams), 400).replace(/[.\s]+$/, '');
     const prompt =
-      `Compose a completely new picture. CAMERA: ${camLine}. ` +
+      `Compose a completely new picture. ${STYLE_LOCK}${NO_TAIL}CAMERA: ${camLine}. ` +
       `Do not copy the pose, framing, zoom or camera angle of the input image${multi ? 's' : ''}. ` +
       (multi ? `Image 1 shows the main child: keep the child exactly the same (face, hair, skin tone, the red signature item such as a red hat, cap or hood, outfit). ${refNote.join(' ')} ` : `Keep the child exactly the same (face, hair, skin tone, the red signature item such as a red hat, cap or hood, outfit). `) +
       `New scene: ${clip(sc.scene_en, 600).replace(/[.\s]+$/, '')}. ` +
@@ -315,7 +319,7 @@ module.exports = async (req, res) => {
         retried = true;
         const soft = chars.map((c) => c.replace(/\b(gray |grey )?cartoon wolf|\bwolf\b/gi, 'friendly fluffy gray dog-like cartoon creature'));
         const simple =
-          `Keep the child exactly the same (face, hair, skin tone, the red signature item such as a red hat, cap or hood, outfit). Do not copy the centered pose. ` +
+          `${STYLE_LOCK}${NO_TAIL}Keep the child exactly the same (face, hair, skin tone, the red signature item such as a red hat, cap or hood, outfit). Do not copy the centered pose. ` +
           `New scene: a gentle, wholesome children's picture-book moment, ${clip(sc.scene_en, 260).split('.')[0].replace(/\bwolf\b/gi, 'friendly fluffy dog-like creature').replace(/[.\s]+$/, '')}. ` +
           (soft.length ? `Other friendly characters: ${soft.join('; ')}, all fully clothed, with no red hat, red cap or red hood. ` : '') +
           `Same crayon drawing style, no text, no letters, no speech bubbles, no thought bubbles.`;
