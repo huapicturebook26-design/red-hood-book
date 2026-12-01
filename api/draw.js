@@ -7,14 +7,10 @@ const MODELS = [...new Set([process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemin
 const OKHOST = ['fal.media', 'fal.run', 'fal.ai'];
 const okHost = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && OKHOST.some((h) => x.hostname === h || x.hostname.endsWith('.' + h)); } catch (e) { return false; } };
 
-// 全書統一畫風、主角不能有尾巴（每一頁的提示詞都會帶上）
-const STYLE_LOCK = "STYLE RULE: draw the ENTIRE picture, the background, every character, every animal and every object, in exactly the same hand-drawn crayon style as Image 1 (the main child): visible waxy crayon strokes, flat simple colors, soft rounded shapes, simple round heads with small dot eyes and a small smile, rough paper grain. Never use a painterly, realistic, 3D or detailed digital-illustration style. All characters must look as if they were drawn by the same person as the main child. ";
-const NO_TAIL = "The main child is a human: the child has NO tail at all, no fur and no animal ears; nothing tail-like or furry is attached to or behind the child's body. Only the wolf has a tail, and it is attached to the wolf's own back. Keep the wolf clearly separated from the child so their bodies never overlap. ";
-
 // 固定角色外觀（避免配角被畫成跟主角一樣的紅帽小孩）
-const MOTHER = "the child's mother, a tall adult woman with brown hair in a bun, wearing a green dress and a white apron, no hood, drawn in the same simple crayon style as the child (round head, small dot eyes, flat colors)";
-const GRANDMA = 'the grandmother, a small elderly woman with white hair in a bun, round glasses, a gray shawl and a purple dress, no hood, drawn in the same simple crayon style as the child (round head, small dot eyes, flat colors)';
-const HUNTER = 'a kind hunter, a tall adult man with a brown beard, a green hat and a brown coat, drawn in the same simple crayon style as the child (round head, small dot eyes, flat colors)';
+const MOTHER = "the child's mother, a tall adult woman with brown hair in a bun, wearing a green dress and a white apron, no hood";
+const GRANDMA = 'the grandmother, a small elderly woman with white hair in a bun, round glasses, a gray shawl and a purple dress, no hood';
+const HUNTER = 'a kind hunter, a tall adult man with a brown beard, a green hat and a brown coat';
 const WOLF = 'a wolf character with a human-like body: stands fully upright on two legs like a person with human body proportions, exactly two arms with human-like hands that can do any human activity, a friendly wolf face with pointed ears and a muzzle, soft gray fur, a fluffy bushy tail, wearing a simple brown vest';
 
 // 每一頁「一定要發生的事」（依作者的腳本）
@@ -169,7 +165,7 @@ const isChip = (page, said) => (CHIPTEXT[page] || []).includes(String(said || ''
 // ===== 快速模式（預設）：不呼叫 AI 語言模型，用固定描述 + 常見選項對照 + 免費翻譯（只在自由回答時才用）=====
 const CHIP = {
   3: [[/花/, 'friendly and polite, smiling and pointing at the flowers as if asking for one'], [/哪|去/, 'curious, tilting his head as if asking where she is going'], [/餓|吃/, 'hungry, holding his belly with a sad puppy face'], [/玩|遊戲/, 'playful, arms spread wide as if inviting her to play']],
-  4: [[/奶奶|外婆|跑|趕|先/, 'sly, looking toward a shortcut path that leads to a cottage in the distance'], [/朋友|交/, 'smiling warmly, tail wagging, wanting to be her friend'], [/吃|食物|餓/, 'eyeing the basket hungrily and licking his lips'], [/躲|嚇|藏/, 'crouching behind a bush with a playful mischievous grin']],
+  4: [[/奶奶|外婆|跑|趕|先/, 'sly, looking toward a shortcut path that leads to a cottage in the distance'], [/朋友|交/, 'smiling warmly, wanting to be her friend'], [/吃|食物|餓/, 'eyeing the basket hungrily and licking his lips'], [/躲|嚇|藏/, 'crouching behind a bush with a playful mischievous grin']],
   6: [[/生日|派對|慶祝/, 'having a birthday party with a cake, balloons and party hats'], [/蛋糕|烤|烘焙|餅乾/, 'baking a cake together in the cozy kitchen'], [/捉迷藏|躲/, 'playing hide and seek around the room'], [/跳舞|唱歌|音樂|唱|跳/, 'dancing and singing together']],
 };
 const pick = (page, z) => { const m = (CHIP[page] || []).find(([re]) => re.test(z)); return m ? m[1] : ''; };
@@ -282,7 +278,7 @@ module.exports = async (req, res) => {
     const multi = refs.length > 1;
     const camLine = clip(sc.camera_en || pickCam(page, usedCams), 400).replace(/[.\s]+$/, '');
     const prompt =
-      `Compose a completely new picture. ${STYLE_LOCK}${NO_TAIL}CAMERA: ${camLine}. ` +
+      `Compose a completely new picture. CAMERA: ${camLine}. ` +
       `Do not copy the pose, framing, zoom or camera angle of the input image${multi ? 's' : ''}. ` +
       (multi ? `Image 1 shows the main child: keep the child exactly the same (face, hair, skin tone, the red signature item such as a red hat, cap or hood, outfit). ${refNote.join(' ')} ` : `Keep the child exactly the same (face, hair, skin tone, the red signature item such as a red hat, cap or hood, outfit). `) +
       `New scene: ${clip(sc.scene_en, 600).replace(/[.\s]+$/, '')}. ` +
@@ -291,8 +287,8 @@ module.exports = async (req, res) => {
       (chars.length
         ? `Add only ${chars.join('; ')} as other characters, each clearly visible and clearly different from the child, with no red hat, red cap or red hood, and nobody else. `
         : 'No other characters. ') +
-      (page === 2 ? `There is no wolf and no animal anywhere in this picture. ` : '') + `The little girl is an ordinary human child: no tail, no fur, no animal ears; only the wolf has a tail. ` +
-      `Any wolf is drawn as an upright person-like figure standing on two legs like a human (wolf head, fur and fluffy tail, human posture and human-like hands), never on all fours. All hands are clearly drawn with five distinct, sharp, well-defined fingers and clean line work, never blurry. Every character has exactly two arms, two hands and two legs, no extra limbs. Same crayon drawing style, no text, no letters, no speech bubbles, no thought bubbles.`;
+      (page === 2 ? `There is no wolf and no animal anywhere in this picture. ` : '') + `The main child is an ordinary human child with a plain, smooth silhouette: simply a person standing, with bare human arms and legs. ` +
+      `Any wolf is drawn as an upright person-like figure standing on two legs like a human (wolf head, gray fur, human posture and human-like hands), never on all fours. All hands are clearly drawn with five distinct, sharp, well-defined fingers and clean line work, never blurry. Every character has exactly two arms, two hands and two legs, no extra limbs. Same crayon drawing style, no text, no letters, no speech bubbles, no thought bubbles.`;
     const callFal = async (p, tol, useRefs = true) => {
       const body = { prompt: p, aspect_ratio: '3:4', output_format: 'jpeg', ...(tol ? { safety_tolerance: tol } : {}) };
       const m = useRefs && multi;
@@ -319,7 +315,7 @@ module.exports = async (req, res) => {
         retried = true;
         const soft = chars.map((c) => c.replace(/\b(gray |grey )?cartoon wolf|\bwolf\b/gi, 'friendly fluffy gray dog-like cartoon creature'));
         const simple =
-          `${STYLE_LOCK}${NO_TAIL}Keep the child exactly the same (face, hair, skin tone, the red signature item such as a red hat, cap or hood, outfit). Do not copy the centered pose. ` +
+          `Keep the child exactly the same (face, hair, skin tone, the red signature item such as a red hat, cap or hood, outfit). Do not copy the centered pose. ` +
           `New scene: a gentle, wholesome children's picture-book moment, ${clip(sc.scene_en, 260).split('.')[0].replace(/\bwolf\b/gi, 'friendly fluffy dog-like creature').replace(/[.\s]+$/, '')}. ` +
           (soft.length ? `Other friendly characters: ${soft.join('; ')}, all fully clothed, with no red hat, red cap or red hood. ` : '') +
           `Same crayon drawing style, no text, no letters, no speech bubbles, no thought bubbles.`;
